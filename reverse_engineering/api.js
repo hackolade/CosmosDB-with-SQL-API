@@ -137,7 +137,6 @@ module.exports = {
 			const { resource: accountInfo } = await client.getDatabaseAccount();
 			const additionalAccountInfo = await getAdditionalAccountInfo(data, logger);
 			const modelInfo = {
-				accountID: data.accountKey,
 				defaultConsistency: accountInfo.consistencyPolicy,
 				preferredLocation: accountInfo.writableLocations[0] ? accountInfo.writableLocations[0].name : '',
 				...(data?.includeAccountInformation && {
@@ -295,18 +294,14 @@ async function listCollections(databaseId) {
 	return containers;
 }
 
-async function getDocuments(container, maxItemCount, logger) {
+async function getDocuments(container, maxItemCount) {
 	const query = `SELECT TOP ${maxItemCount} * FROM c`;
 	let documents = [];
-	try {
-		const docRequest = container.items.query(query, { enableCrossPartitionQuery: true, maxItemCount: 200 });
-		while (docRequest.hasMoreResults()) {
-			const { resources: docs } = await docRequest.fetchNext();
-			documents = documents.concat(docs);
-		}
-	} catch (err) {
-		console.log(err);
-		logger.log('error', err);
+	const docRequest = container.items.query(query, { enableCrossPartitionQuery: true, maxItemCount: 200 });
+	while (docRequest.hasMoreResults()) {
+		// oxlint-disable-next-line no-await-in-loop
+		const { resources: docs } = await docRequest.fetchNext();
+		documents = documents.concat(docs);
 	}
 	return documents.filter(Boolean);
 }
